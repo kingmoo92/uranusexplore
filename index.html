@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050816">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Uranus">
+<title>Mission: Uranus</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='%238fe3e8'/%3E%3Cellipse cx='16' cy='16' rx='3' ry='15' fill='none' stroke='%23ffc93c' stroke-width='2'/%3E%3C/svg%3E">
+<meta name="claude:search" content="A one-screen 3D space RPG about the planet Uranus for a primary school project. A friendly robot ship computer called ORBI guides the commander through quests: fly to the planet, its rings, moons and the Voyager 2 spacecraft, scan them to collect data cards and XP, level up, and unlock the Orbit Lab, Navigation computer, Archive and Final Exam. Synthesised space sounds and music, deep space colours and a glowing cyan planet, like a sci-fi role-playing game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050816;--bg2:#0b1230;--pan:#0a1130f2;--ink:#eaf6ff;--dim:#9fb3cc;--ice:#8fe3e8;--teal:#1f6f7a;--sun:#ffc93c;--line:#2a3a6a;--ok:#3ddc97;--bad:#ff7a7a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,.o{font-family:Orbitron,Nunito,sans-serif;font-weight:800;line-height:1.1;margin:0}
+p{margin:0 0 .8em}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit;font-weight:800;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--ice);background:#0b1230cc;padding:6px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.main{background:var(--ice);color:#04212a}
+button.on{background:var(--ice);color:#04212a}
+button:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:13px;color:var(--dim)}
+[hidden]{display:none!important}
+@media print{body{background:#fff}body *{visibility:hidden}#certImg,#certImg *{visibility:visible}#certImg{position:fixed;left:0;top:0;width:100%;height:auto}}
+.frame{background:var(--pan);border:2px solid var(--ice);border-radius:16px;box-shadow:0 0 0 4px #8fe3e81a,0 10px 40px #000a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#game{position:fixed;inset:0;height:100dvh;background:radial-gradient(circle at 70% 40%,#0e1a44,#050816 70%);overflow:hidden;user-select:none}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.lbl{position:absolute;left:0;top:0;will-change:transform;font:800 13px Nunito;background:#050816cc;padding:2px 9px;border-radius:8px;white-space:nowrap;cursor:pointer;border:1px solid transparent}
+.lbl.new{color:var(--sun);border-color:var(--sun);animation:pulse 1.6s infinite}
+.lbl.done{color:var(--ok)}
+@keyframes pulse{50%{box-shadow:0 0 12px #ffc93c88}}
+@media(pointer:coarse){.lbl{font-size:15px;padding:6px 12px}}
+@media(max-height:500px){#dlg{bottom:calc(70px + env(safe-area-inset-bottom));padding:8px 10px;gap:8px}#orbi{width:40px;height:40px}#dtext{font-size:14px;min-height:2.2em}#dbtns{margin-top:4px}#dbtns button{min-height:32px}#bar button{min-height:40px;font-size:10px}#bar button svg{width:18px;height:18px}#scanbar{bottom:calc(70px + env(safe-area-inset-bottom))}#plate{transform:scale(.85);transform-origin:top left}#dash{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}#dash .g{padding:2px 8px}#dash i{display:none}#radar{width:60px;height:60px}#start h1{font-size:34px}#start p{margin:6px auto 10px;font-size:15px}#win .frame{max-height:calc(100dvh - 12px)}#win{padding:6px}}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+</style>
+<div id="game">
+<div id="loading">Powering up the ship…</div>
+<canvas id="c3d" aria-label="3D view of Uranus with its rings, moons and Voyager 2. Tap a label to fly there, drag to look around, pinch or scroll to zoom."></canvas>
+<div id="labels"></div>
+
+<style>
+#plate{position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:flex;gap:10px;align-items:center;padding:8px 14px 8px 8px;width:min(330px,calc(100% - 140px))}
+#ava{width:52px;height:52px;flex:none;border-radius:12px;background:#04212a;border:2px solid var(--sun);display:grid;place-items:center}
+#plate .nm{font:800 15px Orbitron;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plate .lv{font-size:13px;color:var(--sun);font-weight:800}
+#xp{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:4px}
+#xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ice),var(--sun));transition:width .6s}
+#tr{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px}
+#tr button{min-width:44px;padding:6px 10px}
+#toast{position:absolute;left:50%;top:84px;transform:translate(-50%,-16px);opacity:0;background:var(--sun);color:#2a1d00;font:800 16px Orbitron;padding:8px 18px;border-radius:12px;transition:.4s;pointer-events:none;text-align:center;max-width:calc(100% - 24px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#cock{position:absolute;inset:0;pointer-events:none}
+#warp,#cupola{position:absolute;inset:0;width:100%;height:100%}
+.ilbl{position:absolute;left:0;top:0;font:800 13px Orbitron;color:var(--ice);border:1px solid var(--ice);background:#03102099;padding:3px 9px;border-radius:6px;white-space:nowrap;will-change:transform}
+.ilbl i{display:block;font:600 11px Nunito;color:var(--sun);font-style:normal}
+#cnote{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;color:var(--ice);background:#03061acc;border:1px solid #8fe3e855;border-radius:999px;padding:3px 12px;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+#dash{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;padding:10px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));background:linear-gradient(#232b52,#0a0f22 60%);border-top:3px solid #8fe3e8;box-shadow:0 -8px 40px #8fe3e855,inset 0 6px 0 #ff5fd255;pointer-events:auto}
+#dash .g{flex:1 1 120px;background:#020514;border:1px solid #2a3a6a;border-radius:10px;padding:5px 10px;box-shadow:inset 0 0 14px #8fe3e822}
+#dash small{display:block;font:600 10.5px Orbitron;color:var(--dim)}
+#dash b{display:block;font:800 clamp(14px,2vw,19px)/1.2 Orbitron;color:var(--sun);text-shadow:0 0 10px #ffc93c77;white-space:nowrap}
+#dash i{display:block;font-style:normal;font-size:12px;color:var(--ice)}
+#radar{width:88px;height:88px;border-radius:50%;background:#01040f;border:2px solid #8fe3e8;box-shadow:0 0 14px #8fe3e855;flex:none}
+#skipIntro{align-self:center;border-color:#ff5fd2;color:#ffd5f3}
+#flash{position:absolute;inset:0;background:#e9fbff;opacity:0;transition:opacity .6s}
+@media(max-width:640px){#radar{display:none}#dash .g{flex-basis:40%;padding:3px 8px}#dash{gap:5px;padding:6px}#dash i{font-size:11px}#skipIntro{position:fixed;top:calc(44px + env(safe-area-inset-top));right:10px;min-height:38px;padding:4px 12px;background:#0b1230e6}}
+</style>
+<div id="plate" class="frame" hidden>
+  <div id="ava"><svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 4l7 14v12l-7 6-7-6V18z" fill="#8fe3e8"/><circle cx="20" cy="18" r="4" fill="#04212a"/><path d="M13 24l-6 8h6M27 24l6 8h-6" fill="#ffc93c"/></svg></div>
+  <div style="flex:1">
+    <div class="nm" id="cmd">Commander Esmé</div>
+    <div class="lv"><span id="lvl">Lv 1 · Cadet</span> · <span id="xpn">0 XP</span></div>
+    <div id="xp"><i></i></div>
+  </div>
+</div>
+<div id="tr" hidden>
+  <button id="snd" aria-label="Sound on" title="Sound">🔊</button>
+  <button id="menuBtn" aria-label="Menu">☰<span> Menu</span></button>
+</div>
+<canvas id="fx" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+<div id="toast" role="status"></div>
+<div id="cock" hidden>
+  <canvas id="warp"></canvas>
+  <div id="ilabels"></div>
+  <svg id="cupola" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <div id="cnote">Following Voyager 2's real route and dates · planets drawn bigger so you can see them</div>
+  <div id="dash">
+    <div class="g"><small>Mission date</small><b id="gDate"></b></div>
+    <div class="g"><small>From the Sun</small><b id="gDist"></b><i id="gDist2"></i></div>
+    <div class="g"><small>Speed</small><b id="gSpd"></b><i>simplified</i></div>
+    <div class="g"><small>Next target</small><b id="gNext"></b><i id="gEta"></i></div>
+    <canvas id="radar" width="200" height="200" aria-label="Radar map of the route"></canvas>
+    <button id="skipIntro">Skip ⏭</button>
+  </div>
+  <div id="flash"></div>
+</div>
+
+<style>
+#bar{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:6px;max-width:calc(100% - 16px);overflow-x:auto}
+#bar button{display:flex;flex-direction:column;align-items:center;gap:0;min-width:70px;padding:4px 8px;font-size:12px;border-color:var(--line);position:relative}
+#bar button svg{width:22px;height:22px}
+#bar button .dot{position:absolute;top:4px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--sun)}
+#bar button.lock{opacity:.55}
+#bar button{white-space:nowrap}
+@media(max-width:520px){#bar button{min-width:52px;font-size:10.5px;padding:4px 3px}#bar{gap:3px;padding:4px}#bar .note{display:none}}
+</style>
+<div id="bar" class="frame" hidden></div>
+
+<style>
+#dlg{position:absolute;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100% - 16px));display:flex;gap:14px;padding:12px 14px;cursor:pointer}
+#orbi{width:64px;height:64px;flex:none}
+#dlg .who{font:800 14px Orbitron;color:var(--ice);margin-bottom:2px}
+#dtext{min-height:3em;font-size:16.5px}
+#dmore{position:absolute;right:14px;bottom:8px;color:var(--sun);animation:bob 1s infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+#dbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#dbtns button{min-height:38px;padding:4px 12px;font-size:14px}
+@media(max-width:520px){#orbi{width:46px;height:46px}#dtext{font-size:15px}#dlg,#scanbar{bottom:80px}#plate{width:calc(100% - 120px);padding:6px 10px 6px 6px}#ava{width:40px;height:40px}#plate .nm{font-size:12px}#plate .lv{font-size:11.5px}#menuBtn span{display:none}#tr{gap:4px}}
+#scanbar{position:absolute;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px 6px 6px 16px}
+#tname{font:800 16px Orbitron}
+#scan{background:var(--sun);color:#2a1d00;border-color:var(--sun);position:relative;overflow:hidden;min-width:118px}
+#scan i{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff7;pointer-events:none}
+</style>
+<div id="dlg" class="frame" hidden role="dialog" aria-live="polite">
+  <svg id="orbi" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="40" rx="12" fill="#1f6f7a" stroke="#8fe3e8" stroke-width="3"/><rect x="15" y="20" width="34" height="20" rx="8" fill="#04212a"/><circle id="eyeL" cx="25" cy="30" r="4.5" fill="#8fe3e8"/><circle id="eyeR" cx="39" cy="30" r="4.5" fill="#8fe3e8"/><path id="mouth" d="M26 46h12" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/><line x1="32" y1="12" x2="32" y2="4" stroke="#8fe3e8" stroke-width="3"/><circle cx="32" cy="4" r="3" fill="#ffc93c"/></svg>
+  <div style="flex:1">
+    <div class="who">ORBI · ship computer</div>
+    <div id="dtext"></div>
+    <div id="dbtns"></div>
+  </div>
+  <span id="dmore">▼</span>
+</div>
+<div id="scanbar" class="frame" hidden><span id="tname"></span><button id="scan">SCAN<i></i></button><button id="back" aria-label="Back to orbit">✕</button></div>
+
+<style>
+#win{position:absolute;inset:0;display:grid;place-items:center;background:#05081699;padding:12px}
+#win .frame{width:min(920px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+#wh{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:2px solid var(--line)}
+#wh h2{font-size:clamp(17px,3vw,22px);flex:1;color:var(--ice)}
+#wb{overflow:auto;padding:16px}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{min-height:38px;padding:4px 12px;font-size:14px}
+dl.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;margin:0 0 12px;font-size:15px}
+dl.st dt{color:var(--dim)}dl.st dd{margin:0;font-weight:800;text-align:right}
+.peri{color:var(--ice)}.apo{color:var(--sun)}
+.fun{border-left:4px solid var(--sun);padding:6px 12px;background:#05081688;border-radius:0 10px 10px 0}
+svg#orbit{width:100%;height:auto;background:var(--bg);border-radius:14px;display:block}
+canvas#sys{width:100%;aspect-ratio:1/1;max-height:56dvh;background:var(--bg);border-radius:14px;display:block}
+.yr{font:800 clamp(30px,6vw,46px)/1 Orbitron;color:var(--sun)}
+input[type=range]{width:100%;height:40px;accent-color:var(--sun)}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.row .b{display:inline-block;background:var(--ice);color:#04212a;border-radius:6px;padding:2px 8px;font-weight:800;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.cards button{min-height:96px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;border-color:var(--sun);background:#1a1a0a}
+.cards button.no{border-color:var(--line);background:var(--bg);color:var(--dim)}
+.ql li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.ql{list-style:none;margin:0;padding:0}.ql li.d{color:var(--ok)}.ql b{color:var(--sun);font-size:13px}
+.ql button{min-height:36px;padding:2px 12px;font-size:13px}
+.tl{border-left:3px solid var(--teal);margin-left:8px}
+.ev{position:relative;padding:0 0 16px 22px}
+.ev::before{content:"";position:absolute;left:-10px;top:4px;width:17px;height:17px;border-radius:50%;background:var(--bg);border:3px solid var(--ice)}
+.ev.big::before{background:var(--sun);border-color:var(--sun)}
+.ev b{font:800 17px Orbitron;color:var(--sun);display:block}
+.q{background:#05081688;border-radius:14px;padding:14px 16px;margin:0 0 10px}
+.q .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.q button{min-height:40px;font-size:15px}
+.q button.right{background:var(--ok);color:#032;border-color:var(--ok)}
+.q button.wrong{background:var(--bad);color:#300;border-color:var(--bad)}
+.why{margin:8px 0 0;font-weight:600}
+</style>
+<div id="win" hidden><div class="frame" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div id="wh"><h2 id="wt"></h2><button id="wx" aria-label="Close">✕</button></div>
+  <div id="wb"></div>
+</div></div>
+
+<style>
+#start{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 45%,#0b1230bb,#050816f4 70%);padding:20px}
+#start h1{font-size:clamp(36px,8vw,78px)}
+#start h1 span{color:var(--ice);display:block}
+#start p{margin:14px auto 18px;max-width:44ch;font-size:17px}
+#start label{display:block;font-weight:800;margin-bottom:6px}
+#start input{font:800 20px Orbitron;text-align:center;background:var(--bg2);color:var(--ink);border:2px solid var(--ice);border-radius:12px;padding:8px 14px;width:min(320px,100%);margin-bottom:16px}
+#start .b{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#start .b button{font-size:18px;padding:10px 22px}
+</style>
+<div id="start"><div>
+  <h1>Mission:<span>Uranus</span></h1>
+  <p>A space adventure to the sideways planet. Scan its rings and moons, collect data cards and level up to Ice Giant Expert.</p>
+  <label for="nameIn">Commander name</label>
+  <input id="nameIn" value="Esmé" maxlength="20" autocomplete="off">
+  <div class="b"><button class="main" id="go">🚀 Launch</button><button id="cont" hidden>Continue saved game</button></div>
+  <p class="note" style="margin-top:14px">Sound on, for the full experience.</p>
+</div></div>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n).toLocaleString('en-GB');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R_U=25559;
+
+/* ================= DATA (NASA / JPL, checked Dec 2026) ================= */
+const MOONS=[
+ {n:'Puck',r:81,a:86004,e:0.0001,p:0.762,c:'#8a8f99',kind:'Small inner moon',fun:'Named after the mischievous fairy in Shakespeare\'s <i>A Midsummer Night\'s Dream</i>. Voyager 2 discovered it in 1985.'},
+ {n:'Miranda',r:236,a:129846,e:0.0013,p:1.413,c:'#b9bcc4',kind:'Big five moon',fun:'Miranda has a cliff called Verona Rupes about 20 km tall, around 10 times deeper than the Grand Canyon. A pebble dropped off the top would fall for about 12 minutes!',d3:1},
+ {n:'Ariel',r:579,a:190929,e:0.0012,p:2.520,c:'#d9dbe0',kind:'Big five moon',fun:'Ariel has a bright, icy surface criss-crossed by long valleys and cliffs. It appears in both Shakespeare and Alexander Pope.',d3:1},
+ {n:'Umbriel',r:585,a:265986,e:0.0039,p:4.144,c:'#6c6f78',kind:'Big five moon',fun:'Umbriel is the darkest of the big five. It has a mysterious bright ring on its surface nicknamed the "fluorescent Cheerio". Its name comes from a poem by Alexander Pope.',d3:1},
+ {n:'Titania',r:789,a:436298,e:0.0011,p:8.706,c:'#bfb3a6',kind:'Big five moon',fun:'Titania is Uranus\'s biggest moon, named after the Queen of the Fairies. It is still less than half as wide as our Moon.',d3:1},
+ {n:'Oberon',r:761,a:583511,e:0.0014,p:13.463,c:'#a99a92',kind:'Big five moon',fun:'Oberon is the outermost of the big five, covered in old craters. It is named after the King of the Fairies, Titania\'s husband.',d3:1},
+ {n:'Sycorax',r:78,a:12193200,e:0.52,p:1286,c:'#c98b6b',kind:'Far-out irregular moon',fun:'Sycorax was found in 1997. It is probably a captured space rock that orbits backwards, so far out that one lap takes about 3½ years.'}
+];
+MOONS.forEach(m=>{m.peri=m.a*(1-m.e);m.apo=m.a*(1+m.e)});
+const moonStats=m=>`<dt>Size</dt><dd>${fmt(m.r*2)} km across</dd><dt>Average distance</dt><dd>${fmt(m.a)} km</dd>
+ <dt class="peri">Periapsis (closest)</dt><dd class="peri">${fmt(m.peri)} km</dd><dt class="apo">Apoapsis (farthest)</dt><dd class="apo">${fmt(m.apo)} km</dd>
+ <dt>One orbit</dt><dd>${m.p<30?m.p.toFixed(1)+' days':(m.p/365.25).toFixed(1)+' years'}</dd>`;
+
+const TG={
+ uranus:{n:'Uranus',xp:100,stats:`<dt>Width</dt><dd>51,118 km</dd><dt>Mass</dt><dd>14.5 Earths</dd><dt>Length of a day</dt><dd>17 h 14 min 52 s</dd><dt>Length of a year</dt><dd>84 Earth years</dd><dt>Tilt</dt><dd>98°</dd><dt>Coldest air</dt><dd>−224 °C</dd><dt>Fastest winds</dt><dd>900 km/h</dd>`,
+  fun:'Its air is mostly hydrogen and helium, with a little methane that makes it blue-green. Deep inside it is mostly icy water, methane and ammonia, which is why it is called an ice giant. About 63 Earths could fit inside it.',
+  orbi:'Scan complete! Uranus is so cold that it holds the record for the chilliest air of any planet: minus 224 degrees.'},
+ rings:{n:'The rings',xp:100,stats:`<dt>Number of rings</dt><dd>13</dd><dt>Colour</dt><dd>Dark as charcoal</dd><dt>First found</dt><dd>1977</dd><dt>Found by Voyager 2</dt><dd>2 rings</dd><dt>Brightest ring</dt><dd>Epsilon (ε)</dd>`,
+  fun:'Astronomers found the first rings in 1977 when a star blinked on and off as it passed behind them. They are dark chunks of ice and rock in narrow loops. Hubble found two faint outer rings in 2003.',
+  orbi:'Rings logged! They are much darker than Saturn\'s shiny rings, more like soot than snow.'},
+ voyager:{n:'Voyager 2',xp:150,stats:`<dt>Launched</dt><dd>20 Aug 1977</dd><dt>Jupiter</dt><dd>9 Jul 1979</dd><dt>Saturn</dt><dd>26 Aug 1981</dd><dt>Uranus</dt><dd>24 Jan 1986</dd><dt>Closest to Uranus</dt><dd>81,500 km</dd>`,
+  fun:'Voyager 2 is the only spacecraft ever to visit Uranus. In a few days it found 10 new moons, 2 new rings and a magnetic field tipped over at a strange angle. In 2018 it crossed into interstellar space.',
+  orbi:'You found Voyager 2! It is the only visitor Uranus has ever had. Want to fly its route? The Navigation computer is in your toolbar.'},
+ baby:{n:'S/2025 U1',xp:300,secret:1,stats:`<dt>Size</dt><dd>about 10 km across</dd><dt>Distance from Uranus</dt><dd>about 56,000 km</dd><dt>Found by</dt><dd>James Webb Space Telescope</dd><dt>Announced</dt><dd>August 2025</dd>`,
+  fun:'Moon number 29, the newest one. It hides just outside the main rings, and it is so small and faint that Voyager 2 flew right past it. Its code name means Satellite, found in 2025, of Uranus, number 1.',
+  orbi:'WOW! Secret object found! That is S/2025 U1, the newest moon, discovered in 2025. Only real space detectives find this one.'}
+};
+MOONS.filter(m=>m.d3).forEach(m=>TG[m.n.toLowerCase()]={n:m.n,xp:100,stats:moonStats(m),fun:m.fun,moon:1,orbi:`${m.n} scanned! Notice the closest and farthest distances. Its orbit is almost a perfect circle.`});
+const ORDER=['uranus','rings','miranda','ariel','umbriel','titania','oberon','voyager','baby'];
+const QUESTS=[
+ ['brief','Listen to ORBI\'s briefing',100],
+ ...ORDER.map(id=>[id,TG[id].secret?'Secret: find the newest, tiniest moon. It hides just outside the main rings.':'Scan '+TG[id].n,TG[id].xp]),
+ ['allScan','Bonus: scan every object',250],
+ ['lab','Orbit Lab: find the most stretched orbit',100],
+ ['nav','Navigation: fly both routes to Uranus',200],
+ ['arch','Archive: read the history of Uranus',50],
+ ['exam','Final Exam: get a perfect score',200]
+];
+const RANKS=[[0,'Cadet'],[300,'Pilot'],[750,'Navigator'],[1300,'Explorer'],[1800,'Commander'],[2300,'Ice Giant Expert']];
+
+const ROOMS=[
+ {id:'quests',t:'Quests',ic:'<path d="M5 4h14v16H5z M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="2"/>'},
+ {id:'cards',t:'Cards',ic:'<rect x="4" y="5" width="11" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="3" width="11" height="15" rx="2" fill="#0b1230" stroke="currentColor" stroke-width="2"/>'},
+ {id:'lab',t:'Orbit Lab',ic:'<ellipse cx="12" cy="12" rx="9" ry="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="12" r="2.5" fill="currentColor"/><circle cx="21" cy="12" r="1.8" fill="#ffc93c"/>',need:()=>MOONS.some(m=>m.d3&&S.done[m.n.toLowerCase()]),lockMsg:'The Orbit Lab unlocks when you scan your first moon. Try Miranda, the closest of the big five!'},
+ {id:'nav',t:'Navigation',ic:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 5l3 7-3 7-3-7z" fill="currentColor"/>'},
+ {id:'arch',t:'Archive',ic:'<path d="M4 6h16v4H4zM6 10v9h12v-9M10 14h4" fill="none" stroke="currentColor" stroke-width="2"/>',need:()=>S.done.uranus,lockMsg:'The Archive unlocks once you have scanned Uranus itself.'},
+ {id:'exam',t:'Final Exam',ic:'<path d="M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z" fill="none" stroke="currentColor" stroke-width="2"/>',need:()=>ORDER.filter(i=>S.done[i]).length>=5,lockMsg:'Mission Control says the Final Exam unlocks after 5 scans. Keep exploring, Commander!'}
+];
+
+const BRIEF=[
+ {x:'Hello, Commander [NAME]! I\'m ORBI, your ship\'s computer. We have just arrived at Uranus, the seventh planet from the Sun. It is an ice giant, four times wider than Earth.',cam:[0,1.5,6.5]},
+ {x:'See that yellow line? That\'s the spin axis. Uranus is tipped over by 98 degrees, so it rolls around the Sun on its side. Each pole gets 42 years of sunshine, then 42 years of darkness!',cam:[2,6,7],axis:1},
+ {x:'Those thin lines are the rings: 13 of them, dark as charcoal. Astronomers found the first ones in 1977 when a star blinked as it passed behind them.',cam:[-1.5,1,4.2]},
+ {x:'Uranus has 29 known moons, named after characters from Shakespeare and Alexander Pope. These are the five biggest: Miranda, Ariel, Umbriel, Titania and Oberon.',cam:[-52,12,24],labels:1},
+ {x:'Only one ship has ever been here before us: Voyager 2, back in January 1986. It came within 81,500 kilometres and found 10 new moons. Can you find it?',cam:[7,3,11],voy:1},
+ {x:'Your mission: tap the glowing labels to fly to each object, then press SCAN. Each scan earns XP and a data card. Level up to unlock new rooms on the ship. Good luck, Commander!',cam:[-16,5,14]}
+];
+
+const EVENTS=[
+ {y:'1781',t:'William Herschel spots Uranus from his garden in Bath, England, with a home-made telescope. It is the first planet found with a telescope. He wanted to call it "George\'s Star" after King George III.',big:1},
+ {y:'1787',t:'Herschel discovers Titania and Oberon.'},
+ {y:'1977',t:'The rings are discovered when a star blinks behind them. A few months later, Voyager 2 launches from Florida.'},
+ {y:'1979–81',t:'Voyager 2 swings past Jupiter, then Saturn. Each one flings it faster towards Uranus.'},
+ {y:'1986',t:'24 January: Voyager 2 flies past Uranus. It is the first and only visit.',big:1},
+ {y:'1990s–now',t:'The Hubble Space Telescope and big telescopes on Earth watch storms, seasons and faint rings. Hubble finds two more outer rings in 2003.'},
+ {y:'2023',t:'The James Webb Space Telescope takes a sharp infrared picture showing the rings glowing and a bright cap over one pole.'},
+ {y:'2025',t:'Hubble measures a Uranus day more exactly than ever: 17 hours, 14 minutes and 52 seconds. Webb discovers moon number 29, only about 10 km wide.'},
+ {y:'2040s?',t:'NASA\'s top wish is a Uranus Orbiter and Probe, but it is still only an idea. Even if approved soon, it would not arrive until the 2040s at the earliest. Chinese scientists have also suggested a small flyby probe.',big:1}
+];
+
+const QUIZ=[
+ {q:'Why is Uranus blue-green?',o:['It is covered in oceans','Methane gas soaks up red light','It is made of blue ice'],a:1,w:'Methane in the air absorbs red light, so mostly blue and green bounces back.'},
+ {q:'How far is Uranus tipped over?',o:['About 23°','About 45°','About 98°'],a:2,w:'98°, so it rolls around the Sun on its side. Earth is only tipped 23°.'},
+ {q:'Which spacecraft has visited Uranus?',o:['Voyager 2','Cassini','Juno'],a:0,w:'Only Voyager 2, in January 1986.'},
+ {q:'What does "periapsis" mean?',o:['The farthest point of an orbit','The closest point of an orbit','The middle of a moon'],a:1,w:'Peri means near. Apoapsis (apo means away) is the farthest point.'},
+ {q:'How many moons does Uranus have that we know of?',o:['5','13','29'],a:2,w:'29! The newest was found by the James Webb Space Telescope in 2025.'},
+ {q:'How long is one year on Uranus?',o:['12 Earth years','84 Earth years','365 days'],a:1,w:'84 Earth years. Nobody alive has seen Uranus go round the Sun twice!'}
+];
+
+/* ================= SAVE ================= */
+const KEY='mission-uranus-rpg-v1';
+let S={name:'Esmé',done:{},xp:0,quiz:{},mute:false,started:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.done)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ================= SOUND (synthesised with Web Audio) ================= */
+let AC=null,master=null,amb=null;
+function audio(){
+  if(AC){if(AC.state!=='running')AC.resume();return AC}
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=S.mute?0:.8;master.connect(AC.destination);ambient()}catch(e){AC=null}
+  return AC;
+}
+function tone(f,d,type='triangle',v=.12,t0=0,f2){if(!AC)return;const t=AC.currentTime+t0,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
+function noise(d,f1,f2,v=.15){if(!AC)return;const t=AC.currentTime,b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+  const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;fl.type='bandpass';fl.Q.value=2;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+d*.3);g.gain.linearRampToValueAtTime(0,t+d);s.connect(fl);fl.connect(g);g.connect(master);s.start(t)}
+const SFX={
+ click:()=>tone(660,.07,'triangle',.08,0,990),
+ blip:()=>tone(1200+Math.random()*300,.03,'square',.025),
+ whoosh:()=>noise(1.4,300,2400,.12),
+ scan:()=>{tone(220,1.6,'sawtooth',.05,0,1400);for(let i=0;i<8;i++)tone(880,.05,'sine',.05,i*.2)},
+ reward:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.12,i*.09)),
+ level:()=>{[392,523,659,784,1047].forEach((f,i)=>tone(f,.4,'square',.06,i*.11));[523,659,784].forEach(f=>tone(f,1.2,'triangle',.08,.6))},
+ unlock:()=>[784,988,1319].forEach((f,i)=>tone(f,.3,'sine',.12,i*.12)),
+ wrong:()=>tone(200,.35,'sawtooth',.07,0,110),
+ lock:()=>{tone(300,.12,'square',.05);tone(220,.18,'square',.05,.12)}
+};
+function ambient(){ // slow, gentle space pad
+  const g=AC.createGain();g.gain.value=.05;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;lp.connect(g);g.connect(master);
+  [55,82.4,110.3,164.8].forEach((f,i)=>{const o=AC.createOscillator();o.type=i%2?'sine':'triangle';o.frequency.value=f;o.detune.value=(i-1.5)*6;const og=AC.createGain();og.gain.value=i<2?.6:.25;
+    const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=.05+i*.03;lg.gain.value=.25;l.connect(lg);lg.connect(og.gain);l.start();o.connect(og);og.connect(lp);o.start()});
+  amb=g;
+  setInterval(()=>{if(AC&&!S.mute&&Math.random()<.5)tone([523,587,659,784,880][Math.random()*5|0]*2,2.4,'sine',.018)},3200);
+}
+const sfx=k=>{if(AC&&!S.mute)SFX[k]()};
+document.addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')AC.resume()},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
+$('#snd').onclick=()=>{audio();S.mute=!S.mute;save();if(master)master.gain.value=S.mute?0:.8;$('#snd').textContent=S.mute?'🔇':'🔊';$('#snd').setAttribute('aria-label',S.mute?'Sound off':'Sound on');if(!S.mute)sfx('click')};
+$('#snd').textContent=S.mute?'🔇':'🔊';
+
+/* ================= XP, LEVELS ================= */
+function rankOf(x){let i=0;RANKS.forEach((r,k)=>{if(x>=r[0])i=k});return i}
+let toastT;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3400)}
+function gain(xp,label){
+  const before=rankOf(S.xp),locked=ROOMS.filter(r=>r.need&&!r.need()).map(r=>r.id);
+  S.xp+=xp;save();renderHud();toast(`+${xp} XP · ${label}`);sfx('reward');
+  const after=rankOf(S.xp);
+  if(after>before)setTimeout(()=>{sfx('level');toast(`LEVEL UP! Lv ${after+1} · ${RANKS[after][1]}`);say([`Level up! You are now a ${RANKS[after][1]}, Commander ${S.name}.`])},1300);
+  ROOMS.filter(r=>locked.includes(r.id)&&r.need()).forEach(r=>setTimeout(()=>{sfx('unlock');toast(`Room unlocked: ${r.t}`);say([`New room unlocked: the ${r.t}! Find it in your toolbar.`])},after>before?4200:1500));
+  if(ORDER.every(i=>S.done[i])&&!S.done.allScan){S.done.allScan=1;save();setTimeout(()=>gain(250,'Every object scanned!'),3000)}
+  if(!S.done.end&&!endPending&&QUESTS.every(q=>S.done[q[0]])){endPending=true;setTimeout(endGame,6500)}
+}
+let endPending=false;
+function quest(id,xp,label){if(S.done[id])return false;S.done[id]=1;gain(xp,label);return true}
+function renderHud(){
+  const i=rankOf(S.xp),base=RANKS[i][0],nx=RANKS[i+1];
+  $('#cmd').textContent='Commander '+S.name;$('#lvl').textContent=`Lv ${i+1} · ${RANKS[i][1]}`;
+  $('#xpn').textContent=nx?`${fmt(S.xp)} / ${fmt(nx[0])} XP`:`${fmt(S.xp)} XP · max level`;
+  $('#xp i').style.width=(nx?(S.xp-base)/(nx[0]-base)*100:100)+'%';
+  $('#bar').innerHTML=ROOMS.map(r=>{const lk=r.need&&!r.need();return `<button data-r="${r.id}" class="${lk?'lock':''}" aria-label="${r.t}${lk?' (locked)':''}"><svg viewBox="0 0 24 24">${lk?'<rect x="6" y="11" width="12" height="9" rx="2" fill="currentColor"/><path d="M8.5 11V8a3.5 3.5 0 017 0v3" fill="none" stroke="currentColor" stroke-width="2"/>':r.ic}</svg>${r.t}${r.id==='quests'?`<span class="note" style="font-size:10px">${QUESTS.filter(q=>S.done[q[0]]).length}/${QUESTS.length}</span>`:''}</button>`}).join('');
+}
+$('#bar').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=ROOMS.find(x=>x.id===b.dataset.r);
+  if(r.need&&!r.need()){sfx('lock');say([r.lockMsg]);return}sfx('click');openRoom(r.id)};
+
+/* ================= ORBI DIALOGUE ================= */
+let dq=[],dfull='',di=0,dTimer=null,dDone=null,voice=false,autoAdv=false;
+function say(lines,onDone,btns){dq=lines.slice();dDone=onDone||null;$('#dbtns').innerHTML='';$('#dlg').hidden=false;$('#scanbar').hidden=true;nextLine(btns)}
+function nextLine(btns){
+  if(!dq.length){$('#dlg').hidden=true;if(sel)$('#scanbar').hidden=false;const f=dDone;dDone=null;f&&f();return}
+  dfull=dq.shift().replace('[NAME]',S.name);di=0;$('#dtext').textContent='';$('#dmore').hidden=true;
+  if(btns)$('#dbtns').innerHTML=btns;
+  clearInterval(dTimer);
+  if(voice)speak(dfull);
+  dTimer=setInterval(()=>{di+=reduce?999:1;$('#dtext').textContent=dfull.slice(0,di);if(di%3===0)sfx('blip');
+    $('#mouth').setAttribute('d',di%6<3?'M26 46h12':'M27 44q5 6 10 0');
+    if(di>=dfull.length){clearInterval(dTimer);$('#dmore').hidden=false;$('#mouth').setAttribute('d','M26 45q6 4 12 0');if(autoAdv)setTimeout(()=>{if(autoAdv&&di>=dfull.length&&!$('#dlg').hidden)advance()},voice?Math.max(3500,dfull.length*70):5500)}},18);
+}
+function advance(){if(di<dfull.length){di=dfull.length;$('#dtext').textContent=dfull;return}sfx('click');if(dBrief!==null)briefStep(dBrief+1);else nextLine()}
+$('#dlg').onclick=e=>{if(e.target.closest('#dbtns button'))return;advance()};
+document.addEventListener('keydown',e=>{if(!$('#dlg').hidden&&(e.key===' '||e.key==='Enter')&&!e.target.closest('input,button')){e.preventDefault();advance()}
+  if(e.key==='Escape'){if(!$('#win').hidden)closeRoom();else if(sel)deselect()}});
+setInterval(()=>{const b=Math.random()<.15;['eyeL','eyeR'].forEach(id=>document.getElementById(id).setAttribute('r',b?1:4.5))},900);
+function speak(s){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='en-GB';u.rate=.98;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+
+/* briefing = ORBI's guided tour with camera moves */
+let dBrief=null;
+function briefStep(i){
+  if(i>=BRIEF.length){dBrief=null;autoAdv=false;$('#dlg').hidden=true;$('#dbtns').innerHTML='';showAll=true;quest('brief',100,'Briefing complete');flyHome();return}
+  dBrief=i;const b=BRIEF[i];bView=b;flyTo(new THREE.Vector3(...b.cam));
+  dq=[b.x];$('#dlg').hidden=false;$('#scanbar').hidden=true;nextLine();
+  $('#dbtns').innerHTML=`<button id="bAuto">${autoAdv?'❚❚ Auto':'▶ Auto-play'}</button><button id="bVoice">${voice?'🔊 Voice on':'🔈 Voice off'}</button><button id="bSkip">Skip</button><span class="note" style="align-self:center">${i+1} / ${BRIEF.length} · tap to continue</span>`;
+  $('#bAuto').onclick=()=>{autoAdv=!autoAdv;sfx('click');briefStep(dBrief)};
+  $('#bVoice').onclick=()=>{voice=!voice;sfx('click');if(!voice)try{speechSynthesis.cancel()}catch(e){}briefStep(dBrief)};
+  $('#bSkip').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}briefStep(BRIEF.length)};
+}
+let bView={},showAll=false;
+function startBrief(){closeRoom();deselect(true);showAll=false;briefStep(0)}
+$('#menuBtn').onclick=()=>{sfx('click');openMenu()};
+function openMenu(){
+  openWin('Ship menu',`<div style="display:grid;gap:10px;max-width:420px;margin:0 auto">
+    <p style="text-align:center;margin:0">Commander ${S.name.replace(/[<>&"]/g,'')} · Lv ${rankOf(S.xp)+1} ${RANKS[rankOf(S.xp)][1]} · ${fmt(S.xp)} XP</p>
+    <button class="main" data-m="resume">▶ Resume mission</button>
+    <button data-m="flight">🚀 Replay the flight to Uranus</button>
+    <button data-m="brief">🤖 Replay ORBI's briefing</button>
+    ${S.done.end?'<button data-m="cert">🏅 View my certificate</button>':`<p class="note" style="text-align:center;margin:0">Quests done: ${QUESTS.filter(q=>S.done[q[0]]).length} of ${QUESTS.length}. Finish them all for a special reward!</p>`}
+    ${canFS()?'<button data-m="fs">⛶ Full screen</button>':''}
+    <button data-m="sound">${S.mute?'🔇 Sound: off':'🔊 Sound: on'}</button>
+    <button data-m="restart" style="border-color:var(--bad);color:#ffd0d0">↺ Restart mission</button>
+    <p class="note" style="text-align:center;margin:0">Restart wipes all XP, cards and quests, and lets you pick a new commander name.</p></div>`);
+  let armed=false;
+  $('#wb').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+    if(m==='resume')closeRoom();
+    if(m==='flight'){closeRoom();if(sel)deselect(true);if(camera)startIntro()}
+    if(m==='brief'){closeRoom();startBrief()}
+    if(m==='cert')showCert();
+    if(m==='fs'){closeRoom();goFS()}
+    if(m==='sound'){$('#snd').click();b.textContent=S.mute?'🔇 Sound: off':'🔊 Sound: on'}
+    if(m==='restart'){if(!armed){armed=true;sfx('lock');b.textContent='Tap again to wipe everything';b.style.background='var(--bad)';b.style.color='#300';setTimeout(()=>{if(armed){armed=false;b.textContent='↺ Restart mission';b.style.background='';b.style.color='#ffd0d0'}},4000);return}
+      try{speechSynthesis.cancel()}catch(x){}try{localStorage.removeItem(KEY)}catch(x){}location.hash='';location.reload()}};
+}
+
+/* ================= 3D WORLD ================= */
+const game=$('#game'),cv=$('#c3d'),lblBox=$('#labels');
+let renderer,scene,camera,controls,tilt,planet,axisObj,voyager,baby,sel=null,fly=1,flyFrom=null,camGoal=null,lastTgt=null,simDays=0,scanT=-1;
+const objs={};
+function texPlanet(){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,512);
+  gr.addColorStop(0,'#dcfcfc');gr.addColorStop(.12,'#b4eef0');gr.addColorStop(.5,'#8fdde3');gr.addColorStop(.88,'#7dcfd8');gr.addColorStop(1,'#6fc2cc');g.fillStyle=gr;g.fillRect(0,0,1024,512);
+  for(let i=0;i<46;i++){g.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'40,120,140'},${Math.random()*.06})`;g.fillRect(0,Math.random()*512,1024,2+Math.random()*14)}return new THREE.CanvasTexture(c)}
+function glowTex(col){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=g.createRadialGradient(128,128,0,128,128,128);
+  r.addColorStop(0,col);r.addColorStop(.25,col.replace('1)','.4)'));r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,256,256);return new THREE.CanvasTexture(c)}
+function mkLbl(id){const l=document.createElement('div');l.className='lbl';l.onclick=()=>{if(dBrief===null&&$('#win').hidden)select(id)};lblBox.appendChild(l);return l}
+function hitSphere(p,r){const h=new THREE.Mesh(new THREE.SphereGeometry(r,12,8),new THREE.MeshBasicMaterial({visible:false}));p.add(h);return h}
+
+function init3d(){
+  if(!window.THREE){$('#loading').textContent='The 3D view could not load. Check the internet connection and refresh.';return false}
+  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){$('#loading').textContent='This device cannot show the 3D view.';return false}
+  renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.75:2));
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(45,1,.02,3000);camera.position.set(-16,5,14);
+  if(THREE.OrbitControls){controls=new THREE.OrbitControls(camera,cv);controls.enableDamping=true;controls.minDistance=.3;controls.maxDistance=160;controls.enablePan=false}
+  if(!controls)controls={target:new THREE.Vector3(),autoRotate:false,update(){camera.lookAt(this.target)}};
+  const sp=[];for(let i=0;i<2600;i++){const v=new THREE.Vector3(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1).normalize().multiplyScalar(600+Math.random()*400);sp.push(v.x,v.y,v.z)}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,transparent:true,opacity:.8})));
+  const sun=new THREE.DirectionalLight(0xfff4dd,1.5);sun.position.set(-100,8,30);scene.add(sun);scene.add(new THREE.AmbientLight(0x334466,.6));
+  const sgl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,215,120,1)'),blending:THREE.AdditiveBlending,depthWrite:false}));sgl.position.set(-400,32,120);sgl.scale.set(60,60,1);scene.add(sgl);buildSolar();
+  tilt=new THREE.Group();tilt.rotation.z=THREE.MathUtils.degToRad(97.77);scene.add(tilt);
+  planet=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshStandardMaterial({map:texPlanet(),roughness:1}));tilt.add(planet);
+  tilt.add(new THREE.Mesh(new THREE.SphereGeometry(1.035,64,48),new THREE.MeshBasicMaterial({color:0x9ff0ff,transparent:true,opacity:.12,side:THREE.BackSide})));
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(140,230,240,1)'),blending:THREE.AdditiveBlending,depthWrite:false,opacity:.35}));halo.scale.set(3.6,3.6,1);scene.add(halo);
+  objs.uranus={obj:planet,hit:planet,lbl:mkLbl('uranus'),view:3.2,tip:1.1};
+  const rg=new THREE.Group();tilt.add(rg);
+  [[1.637,.004,.4],[1.652,.004,.4],[1.666,.004,.4],[1.75,.005,.5],[1.786,.006,.5],[1.834,.003,.35],[1.863,.003,.45],[1.9,.004,.5],[1.958,.003,.35],[2.001,.03,.9],[2.6,.12,.08],[3.82,.3,.05]]
+  .forEach(([r,w,o])=>{const m=new THREE.Mesh(new THREE.RingGeometry(r,r+Math.max(w,.006),256),new THREE.MeshBasicMaterial({color:0xa9b8c8,transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;rg.add(m)});
+  const ringHit=new THREE.Mesh(new THREE.RingGeometry(1.6,2.1,64),new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));ringHit.rotation.x=-Math.PI/2;tilt.add(ringHit);
+  const ringPt=new THREE.Object3D();ringPt.position.set(2,0,0);tilt.add(ringPt);
+  objs.rings={obj:ringPt,hit:ringHit,lbl:mkLbl('rings'),view:1.6,tip:.15};
+  axisObj=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-2.2,0),new THREE.Vector3(0,2.2,0)]),new THREE.LineBasicMaterial({color:0xffc93c}));tilt.add(axisObj);
+  MOONS.filter(m=>m.d3).forEach((m,i)=>{const id=m.n.toLowerCase(),dist=m.a/R_U,size=Math.max(.05,m.r/R_U*8);
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,32,24),new THREE.MeshStandardMaterial({color:m.c,roughness:1}));tilt.add(mesh);
+    tilt.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:181},(_,k)=>{const t=k/180*Math.PI*2;return new THREE.Vector3(Math.cos(t)*dist,0,Math.sin(t)*dist)})),new THREE.LineBasicMaterial({color:0x2f6f86,transparent:true,opacity:.6})));
+    objs[id]={obj:mesh,hit:hitSphere(mesh,Math.max(.7,size*3)),lbl:mkLbl(id),view:size*7+.4,tip:size*1.4,dist,ph:i*1.3,p:m.p}});
+  baby=new THREE.Mesh(new THREE.SphereGeometry(.025,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));tilt.add(baby);
+  objs.baby={obj:baby,hit:hitSphere(baby,.45),lbl:mkLbl('baby'),view:.45,tip:.06,dist:56250/R_U,ph:2,p:.56};
+  voyager=new THREE.Group();const met=new THREE.MeshStandardMaterial({color:0xdddddd,roughness:.5,metalness:.4});
+  const dish=new THREE.Mesh(new THREE.CylinderGeometry(.18,.04,.06,24),new THREE.MeshStandardMaterial({color:0xf2f2f2,roughness:.6,side:THREE.DoubleSide}));dish.rotation.x=Math.PI/2;
+  const bus=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.05,10),met);bus.rotation.x=Math.PI/2;bus.position.z=-.06;
+  const boom=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.5,6),met);boom.rotation.z=Math.PI/2;boom.position.set(.25,0,-.06);
+  voyager.add(dish,bus,boom);scene.add(voyager);objs.voyager={obj:voyager,hit:hitSphere(voyager,.6),lbl:mkLbl('voyager'),view:1.3,tip:.25};
+  $('#loading').remove();new ResizeObserver(size3d).observe(game);size3d();
+  let down=null;const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+  cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+  cv.addEventListener('pointerup',e=>{if(!down||dBrief!==null||!S.started)return;if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+    const r=cv.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,camera);const hits=[];
+    Object.keys(objs).filter(i=>i!=='uranus'&&i!=='rings').forEach(i=>{const h=ray.intersectObject(objs[i].hit);if(h[0])hits.push([h[0].distance,i])});
+    const hu=ray.intersectObject(planet),hr=ray.intersectObject(objs.rings.hit);if(hu[0])hits.push([hu[0].distance,'uranus']);if(hr[0])hits.push([hr[0].distance-.3,'rings']);
+    hits.sort((a,b)=>a[0]-b[0]);if(hits[0])select(hits[0][1])});
+  return true;
+}
+let GW=1,GH=1;
+function size3d(){const w=game.clientWidth,h=game.clientHeight;GW=w;GH=h;if(scam){scam.aspect=w/h;scam.updateProjectionMatrix()}renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const wp=o=>o.getWorldPosition(new THREE.Vector3());
+function place(l,v,show){if(!show){l.style.display='none';return}const p=v.clone().project(camera);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1){l.style.display='none';return}
+  l.style.display='block';l.style.transform=`translate3d(${((p.x+1)/2*GW).toFixed(1)}px,${((1-p.y)/2*GH).toFixed(1)}px,0) translate(-50%,-160%)`}
+function flyTo(v){if(!camera)return;flyFrom=camera.position.clone();camGoal=v;fly=0}
+function flyHome(){sel=null;lastTgt=null;flyTo(new THREE.Vector3(-16,5,14))}
+
+function select(id){
+  if(!camera)return;scanT=-1;$('#scan i').style.width='0';sel=id;fly=0;flyFrom=camera.position.clone();camGoal=null;lastTgt=null;sfx('whoosh');
+  const t=TG[id];$('#tname').textContent=S.done[id]?t.n:(t.secret?'Mystery object':t.n);$('#scan').firstChild.textContent=S.done[id]?'VIEW CARD':'SCAN';
+  $('#dlg').hidden=true;$('#scanbar').hidden=false;
+}
+function deselect(quiet){scanT=-1;$('#scan i').style.width='0';$('#scanbar').hidden=true;if(sel&&!quiet)sfx('click');flyHome()}
+$('#back').onclick=()=>deselect();
+$('#scan').onclick=()=>{if(!sel)return;if(S.done[sel]){showCard(sel);return}if(scanT<0){scanT=0;sfx('scan')}};
+function showCard(id){const t=TG[id];openWin(t.n,`<div class="two"><dl class="st">${t.stats}</dl><div class="fun">${t.fun}</div></div>`)}
+
+let last=performance.now(),vT=0;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;simDays+=dt*(reduce?.02:.04);
+  planet.rotation.y=simDays/.718*Math.PI*2;
+  ['miranda','ariel','umbriel','titania','oberon','baby'].forEach(id=>{const o=objs[id],a=o.ph+simDays/o.p*Math.PI*2;o.obj.position.set(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist)});
+  baby.material.color.setHSL(.5,.2,.6+.4*Math.sin(now/300));
+  const br=dBrief!==null?bView:{};
+  if(br.voy){vT=(vT+dt/14)%1;const s=vT*2-1;voyager.position.set(s*16,.8-s*.6,4.3-s*s*2)}else{const a=now/1000*.03;voyager.position.set(Math.cos(a)*6.5,1.2+Math.sin(a*2)*.6,Math.sin(a)*6.5)}
+  voyager.lookAt(0,0,0);axisObj.visible=!!br.axis;
+  if(intro){introTick(dt)}else if(sel){const o=objs[sel],tp=wp(o.obj);
+    if(fly<1){fly=Math.min(1,fly+dt/(reduce?.01:2.8));const e=fly<.5?2*fly*fly:1-(-2*fly+2)**2/2,out=tp.clone().normalize();if(out.lengthSq()<.01)out.set(0,0,1);
+      const goal=sel==='uranus'?new THREE.Vector3(-1,1.2,o.view):tp.clone().add(out.multiplyScalar(o.view)).add(new THREE.Vector3(0,o.view*.35,0));
+      camera.position.lerpVectors(flyFrom,goal,e);controls.target.lerp(tp,Math.max(e,.15))}
+    else{if(lastTgt)camera.position.add(tp.clone().sub(lastTgt));controls.target.copy(tp)}
+    lastTgt=tp;controls.autoRotate=false}
+  else if(camGoal){fly=Math.min(1,fly+dt/(reduce?.01:3.2));const e=fly<.5?2*fly*fly:1-(-2*fly+2)**2/2;camera.position.lerpVectors(flyFrom,camGoal,e);controls.target.lerp(new THREE.Vector3(),.12);if(fly>=1)camGoal=null;controls.autoRotate=false}
+  else{controls.target.lerp(new THREE.Vector3(),.1);controls.autoRotate=!reduce&&dBrief===null;controls.autoRotateSpeed=.18}
+  if(!intro)controls.update();camera.updateMatrixWorld();
+  Object.entries(objs).forEach(([id,o])=>{
+    let vis=S.started&&(dBrief===null?true:((br.labels&&o.dist&&id!=='baby')||(br.voy&&id==='voyager')));
+    if(!$('#win').hidden||intro)vis=false;
+    o.lbl.textContent=(id==='baby'&&!S.done.baby)?'?':TG[id].n;o.lbl.className='lbl'+(dBrief===null?(S.done[id]?' done':' new'):'');
+    place(o.lbl,wp(o.obj).add(new THREE.Vector3(0,o.tip||0,0)),vis)});
+  if(scanT>=0&&sel){scanT+=dt;$('#scan i').style.width=Math.min(100,scanT/1.6*100)+'%';$('#scan').firstChild.textContent='SCANNING';
+    if(scanT>=1.6){scanT=-1;$('#scan i').style.width='0';const id=sel,t=TG[id];$('#tname').textContent=t.n;$('#scan').firstChild.textContent='VIEW CARD';
+      const first=!Object.keys(TG).some(k=>S.done[k]);quest(id,t.xp,t.n+' scanned');
+      say([t.orbi].concat(first?['Every scan adds a data card to your collection. Open Cards in your toolbar to read them again.']:[]),()=>showCard(id))}}
+  renderer.render(intro?solar:scene,intro?scam:camera);requestAnimationFrame(loop);
+}
+
+
+
+/* ================= INTRO: ride Voyager 2's route in a cupola ship ================= */
+const AU=40; // scene units per AU in the solar system view
+const SP=[ // a0 = longitude (deg) at year t0, P = period (yr); radii enlarged so planets show
+ {n:'Mercury',au:.387,P:.241,t0:1977.63,a0:50,r:.25,c:['#9a9a9a','#7d7d7d']},
+ {n:'Venus',au:.723,P:.615,t0:1977.63,a0:200,r:.5,c:['#e8d7a8','#d9c38a']},
+ {n:'Earth',au:1,P:1,t0:1977.63,a0:327,r:.55,earth:1},
+ {n:'Mars',au:1.524,P:1.881,t0:1977.63,a0:80,r:.35,c:['#c1532f','#9e3f22']},
+ {n:'Jupiter',au:5.2,P:11.86,t0:1979.52,a0:130,r:3,c:['#d9b38c','#a9744f','#efe1c8']},
+ {n:'Saturn',au:9.54,P:29.46,t0:1981.65,a0:190,r:2.5,c:['#e9d6a3','#cdb27a','#f3e8c6'],ring:1},
+ {n:'Uranus',au:19.19,P:84.01,t0:1986.07,a0:258,r:1.3,uranus:1},
+ {n:'Neptune',au:30.07,P:164.8,t0:1977.63,a0:255,r:1.25,c:['#3d5fd6','#2f49b0']}
+];
+const FLY=[{n:'Earth',y:1977.63,A:1.4,w:.05},{n:'Jupiter',y:1979.52,A:8,w:.12},{n:'Saturn',y:1981.65,A:8.5,w:.12},{n:'Uranus',y:1986.07,A:13,w:.3}];
+const KEYS=[[0,1977.63],[6,1977.67],[13,1979.30],[19,1979.52],[25,1979.72],[31,1981.45],[37,1981.65],[43,1981.86],[51,1985.80],[58,1986.07]];
+const LINES=[
+ [1977.63,'Lift-off! It\'s 20 August 1977, and we\'re following Voyager 2\'s real route. First stop: Jupiter.'],
+ [1977.75,'Look, that blue dot is Earth getting smaller. Now we cross the orbit of Mars and head into the asteroid belt.'],
+ [1978.60,'Crossing the asteroid belt. Don\'t worry: the rocks are usually millions of kilometres apart.'],
+ [1979.38,'Jupiter ahead! It\'s so big that over 1,300 Earths could fit inside it.'],
+ [1979.56,'Gravity assist! Jupiter\'s pull swings us round and flings us faster towards Saturn.'],
+ [1981.52,'Saturn! Voyager 2 flew past on 26 August 1981. Its rings are made of chunks of ice.'],
+ [1981.72,'Another slingshot! Next stop: Uranus. That\'s the longest part of the trip, over four years.'],
+ [1983.80,'We\'re so far away that radio messages from home now take about two hours to reach us.'],
+ [1985.83,'Uranus dead ahead! Voyager 2 flew straight past, but we\'re staying. Firing rockets to slow down…']
+];
+function pchip(xs,ys){const n=xs.length,h=[],d=[],m=[];for(let i=0;i<n-1;i++){h[i]=xs[i+1]-xs[i];d[i]=(ys[i+1]-ys[i])/h[i]}
+  m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++){if(d[i-1]*d[i]<=0)m[i]=0;else{const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];m[i]=(w1+w2)/(w1/d[i-1]+w2/d[i])}}
+  return x=>{if(x<=xs[0])return ys[0];if(x>=xs[n-1])return ys[n-1];let i=0;while(x>xs[i+1])i++;const t=(x-xs[i])/h[i],t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1]}}
+const yearAt=pchip(KEYS.map(k=>k[0]),KEYS.map(k=>k[1])),INTRO_END=KEYS[KEYS.length-1][0];
+const VWy=[[1977.63,1,327],[1979.52,5.2,490],[1981.65,9.54,550],[1986.07,19.19,618]];
+function craftRA(t){for(let i=0;i<3;i++){const [t1,r1,a1]=VWy[i],[t2,r2,a2]=VWy[i+1];if(t<=t2){const k=Math.max(0,(t-t1)/(t2-t1)),s2=k*k*(3-2*k)*.35+k*.65;return [r1+(r2-r1)*k,a1+(a2-a1)*s2]}}return [19.19,618]}
+const toV=(r,deg)=>{const a=deg*Math.PI/180;return new THREE.Vector3(r*AU*Math.cos(a),0,-r*AU*Math.sin(a))};
+const craftPos=t=>{const [r,a]=craftRA(t);return toV(r,a)};
+const planetPos=(p,t)=>toV(p.au,p.a0+360*(t-p.t0)/p.P);
+let solar,scam,splan={},intro=false,introT=0,lineI=0,engine=null,warpP=[],trail=[];
+function buildSolar(){
+  solar=new THREE.Scene();scam=new THREE.PerspectiveCamera(60,1,.05,6000);
+  const sp=[];for(let i=0;i<3500;i++){const v=new THREE.Vector3(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1).normalize().multiplyScalar(2500+Math.random()*1500);sp.push(v.x,v.y,v.z)}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  solar.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.5,sizeAttenuation:false})));
+  solar.add(new THREE.Mesh(new THREE.SphereGeometry(5,48,32),new THREE.MeshBasicMaterial({color:0xffe3a0})));
+  const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,205,110,1)'),blending:THREE.AdditiveBlending,depthWrite:false}));g.scale.set(70,70,1);solar.add(g);
+  solar.add(new THREE.PointLight(0xfff2dd,1.6,0,0));solar.add(new THREE.AmbientLight(0x223355,.35));
+  SP.forEach(p=>{
+    const orb=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:361},(_,k)=>toV(p.au,k))),new THREE.LineBasicMaterial({color:p.n==='Uranus'?0x8fe3e8:0x2f4f86,transparent:true,opacity:p.n==='Uranus'?.7:.5}));solar.add(orb);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(p.r,48,32),new THREE.MeshStandardMaterial({map:p.uranus?texPlanet():bandTex(p.earth?['#2f6fd6','#3c8f4a']:p.c,p.earth),roughness:1}));solar.add(m);
+    if(p.uranus)m.rotation.z=THREE.MathUtils.degToRad(97.77);
+    if(p.ring){const rg=new THREE.Mesh(new THREE.RingGeometry(p.r*1.25,p.r*2.3,128),new THREE.MeshStandardMaterial({color:0xe3d3a8,transparent:true,opacity:.8,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2+.47;m.add(rg)}
+    if(p.earth){const mo=new THREE.Mesh(new THREE.SphereGeometry(.15,24,16),new THREE.MeshStandardMaterial({color:0xbbbbbb}));mo.position.set(1.4,.2,0);m.add(mo)}
+    const lb=document.createElement('div');lb.className='ilbl';lb.hidden=true;$('#ilabels').appendChild(lb);
+    splan[p.n]={p,m,lb};
+  });
+  // asteroid belt 2.2-3.3 AU
+  const a=[];for(let k=0;k<5000;k++){const r=(2.2+Math.random()*1.1)*AU,t=Math.random()*Math.PI*2;a.push(r*Math.cos(t),(Math.random()*2-1)*1.2,r*Math.sin(t))}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(a,3));solar.add(new THREE.Points(bg,new THREE.PointsMaterial({color:0xb8a58c,size:.09})));
+  // Voyager 2 route, dotted
+  const rp=[];for(let k=0;k<=400;k++)rp.push(craftPos(1977.63+(1986.07-1977.63)*k/400));
+  const rl=new THREE.Line(new THREE.BufferGeometry().setFromPoints(rp),new THREE.LineDashedMaterial({color:0xffc93c,dashSize:2,gapSize:2,transparent:true,opacity:.55}));rl.computeLineDistances();solar.add(rl);
+  buildCupola();
+}
+function bandTex(cols,earth){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+  if(earth){g.fillStyle=cols[0];g.fillRect(0,0,256,128);g.fillStyle=cols[1];for(let i=0;i<14;i++){g.beginPath();g.ellipse(Math.random()*256,25+Math.random()*78,10+Math.random()*26,6+Math.random()*14,Math.random()*3,0,7);g.fill()}
+    g.fillStyle='#fff';g.fillRect(0,0,256,9);g.fillRect(0,119,256,9)}
+  else{for(let y=0;y<128;y+=4){g.fillStyle=cols[(Math.random()*cols.length)|0];g.fillRect(0,y,256,4+Math.random()*6)}}
+  return new THREE.CanvasTexture(c)}
+function buildCupola(){ // ISS-style cupola: octagon window ringed by 8 panes
+  const cx=800,cy=370,R0=250,R1=278,R2=980,P=(r,d)=>{const a=d*Math.PI/180;return `${(cx+r*Math.cos(a)).toFixed(1)} ${(cy+r*Math.sin(a)).toFixed(1)}`};
+  let holes=`M${P(R0,0)}`;for(let k=1;k<8;k++)holes+=`L${P(R0,k*45)}`;holes+='Z';
+  let edges=holes,leds='',rivets='';
+  for(let k=0;k<8;k++){const a1=k*45+3.2,a2=(k+1)*45-3.2,w=`M${P(R1,a1)}L${P(R2,a1)}L${P(R2,a2)}L${P(R1,a2)}Z`;holes+=w;edges+=w;
+    for(let r=320;r<900;r+=70){const a=(k*45);const [x,y]=P(r,a).split(' ');rivets+=`<circle cx="${x}" cy="${y}" r="3.2" fill="#4d5a86"/>`}
+    const [lx,ly]=P(R0+14,k*45+22.5).split(' ');leds+=`<circle class="led" cx="${lx}" cy="${ly}" r="4" fill="${k%2?'#ff5fd2':'#8fe3e8'}" style="animation-delay:${k*.2}s"/>`}
+  let ret='';for(let k=0;k<36;k++){const a=k*10,l=k%9===0?16:7;ret+=`<line x1="${P(70,a).split(' ')[0]}" y1="${P(70,a).split(' ')[1]}" x2="${P(70+l,a).split(' ')[0]}" y2="${P(70+l,a).split(' ')[1]}"/>`}
+  $('#cupola').innerHTML=`<defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c365c"/><stop offset=".5" stop-color="#141a31"/><stop offset="1" stop-color="#0a0e20"/></linearGradient>
+   <filter id="gl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <style>.led{animation:ledp 1.8s infinite}@keyframes ledp{50%{opacity:.25}}</style></defs>
+   <path d="M-400 -400H2000V1300H-400Z ${holes}" fill="url(#fg)" fill-rule="evenodd"/>
+   <path d="${edges}" fill="none" stroke="#8fe3e8" stroke-width="2.5" opacity=".65" filter="url(#gl)"/>
+   <path d="${holes.split('Z')[0]}Z" fill="none" stroke="#ff5fd2" stroke-width="1.5" opacity=".5" transform="translate(${cx} ${cy}) scale(1.03) translate(${-cx} ${-cy})"/>
+   ${rivets}${leds}
+   <g stroke="#8fe3e8" stroke-width="1.5" opacity=".45">${ret}<circle cx="${cx}" cy="${cy}" r="70" fill="none"/><line x1="${cx-12}" y1="${cy}" x2="${cx+12}" y2="${cy}"/><line x1="${cx}" y1="${cy-12}" x2="${cx}" y2="${cy+12}"/></g>`;
+  for(let k=0;k<220;k++)warpP.push({a:Math.random()*Math.PI*2,d:Math.random(),v:.5+Math.random()});
+}
+function engineOn(){if(!AC||engine)return;const g=AC.createGain();g.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;lp.connect(g);g.connect(master);
+  const o1=AC.createOscillator(),o2=AC.createOscillator();o1.type='sawtooth';o2.type='square';o1.frequency.value=45;o2.frequency.value=67;o1.connect(lp);o2.connect(lp);o1.start();o2.start();engine={g,o1,o2,lp}}
+function engineOff(){if(!engine)return;const e=engine;engine=null;try{e.g.gain.setTargetAtTime(0,AC.currentTime,.25);setTimeout(()=>{e.o1.stop();e.o2.stop()},1500)}catch(x){}}
+function startIntro(){
+  intro=true;introT=0;lineI=0;trail=[];controls.enabled=false;sel=null;camGoal=null;
+  $('#cock').hidden=false;['#bar','#tr','#plate','#scanbar'].forEach(x=>$(x).hidden=true);$('#game').classList.add('cock');
+  engineOn();sfx('whoosh');dlgOffset();
+}
+let lastOff='';function dlgOffset(){const v=intro?($('#dash').offsetHeight+10)+'px':'';if(v!==lastOff){lastOff=v;$('#dlg').style.bottom=v}}
+addEventListener('resize',dlgOffset);
+function endIntro(){
+  if(!intro)return;intro=false;engineOff();$('#flash').style.opacity=1;sfx('unlock');
+  setTimeout(()=>{controls.enabled=true;controls.target.set(0,0,0);camera.position.set(-16,5,14);camera.lookAt(0,0,0);
+    $('#cock').hidden=true;$('#game').classList.remove('cock');['#bar','#tr','#plate'].forEach(x=>$(x).hidden=false);dlgOffset();
+    Object.values(splan).forEach(o=>o.lb.hidden=true);$('#flash').style.opacity=0;try{speechSynthesis.cancel()}catch(e){}
+    toast('Orbit achieved: Uranus!');startBrief()},650);
+}
+$('#skipIntro').onclick=()=>{sfx('click');endIntro()};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(y){const yr=Math.floor(y),f=y-yr,d=new Date(Date.UTC(yr,0,1)+f*365.25*864e5);return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${yr}`}
+function introTick(dt){
+  introT+=dt*(reduce?4:1);const T=Math.min(INTRO_END,introT),y=yearAt(T),yn=yearAt(T+.25);
+  const rate=(yn-y)/.25,sf=Math.max(0,Math.min(1,(rate-.06)/.22));
+  // planets move along their orbits
+  Object.values(splan).forEach(o=>{o.m.position.copy(planetPos(o.p,y));o.m.rotation.y+=dt*.3});
+  const cp=craftPos(y),fwd=craftPos(y+.004).sub(cp).normalize(),up=new THREE.Vector3(0,1,0),side=new THREE.Vector3().crossVectors(fwd,up).normalize();
+  let h=1.1,sd=0,look=cp.clone().add(fwd.clone().multiplyScalar(80)),lw=0;
+  FLY.forEach(f=>{const b=Math.exp(-(((y-f.y)/f.w)**2));h+=f.A*b;sd+=f.A*.6*b;const wl=Math.exp(-(((y-f.y)/(f.w*1.7))**2));
+    if(wl>lw){lw=wl;look.lerp(splan[f.n].m.position,Math.min(1,wl*1.15))}});
+  scam.position.copy(cp).add(up.multiplyScalar(h)).add(side.multiplyScalar(sd));
+  scam.lookAt(look);scam.updateMatrixWorld();
+  // ORBI comms
+  while(lineI<LINES.length&&y>=LINES[lineI][0]){say([LINES[lineI][1]]);if(lineI)sfx('whoosh');lineI++}
+  // dashboard
+  const [r]=craftRA(y),next=FLY.find(f=>f.y>y+.01);
+  $('#gDate').textContent=fmtDate(y);$('#gDist').textContent=r.toFixed(2)+' AU';$('#gDist2').textContent=fmt(r*149.6)+' million km';
+  const kms=craftPos(y+.01).sub(cp).length()/AU/.01*4.74;$('#gSpd').textContent=kms.toFixed(1)+' km/s';
+  $('#gNext').textContent=next?next.n:'Uranus orbit';$('#gEta').textContent=next?`in ${Math.max(0,Math.round((next.y-y)*365.25))} days`:'arriving';
+  if(!trail.length||y-trail[trail.length-1]>.02)trail.push(y);
+  drawRadar(y);drawWarp(dt,sf);dlgOffset();
+  if(engine){engine.o1.frequency.value=40+sf*55;engine.o2.frequency.value=60+sf*80;engine.g.gain.value=S.mute?0:.03+.06*sf;engine.lp.frequency.value=200+sf*500}
+  // labels (placed after the camera has moved, so they stay steady)
+  Object.values(splan).forEach(o=>{const wpos=o.m.position,dist=wpos.distanceTo(scam.position),realKm=wpos.distanceTo(cp)/AU*149.6,v=wpos.clone().add(new THREE.Vector3(0,o.p.r*1.3,0)).project(scam);
+    const on=v.z<1&&Math.abs(v.x)<.95&&Math.abs(v.y)<.9&&dist<(o.p.r>1?420:90);o.lb.hidden=!on;
+    if(on){o.lb.innerHTML=`${o.p.n}<i>${realKm<3?'flyby!':fmt(realKm)+' million km'}</i>`;o.lb.style.transform=`translate3d(${((v.x+1)/2*GW).toFixed(1)}px,${((1-v.y)/2*GH).toFixed(1)}px,0) translate(-50%,-110%)`}});
+  if(introT>=INTRO_END)endIntro();
+}
+function drawRadar(y){const c=$('#radar');if(!c.offsetWidth)return;const g=c.getContext('2d'),W=200,cx=100,k=88/Math.sqrt(20.5);g.clearRect(0,0,W,W);
+  const xy=(r,a)=>{const rr=k*Math.sqrt(r),t=a*Math.PI/180;return [cx+rr*Math.cos(t),cx-rr*Math.sin(t)]};
+  g.strokeStyle='#1f3a5e';g.lineWidth=1.5;[1,5.2,9.54,19.19].forEach(r=>{g.beginPath();g.arc(cx,cx,k*Math.sqrt(r),0,7);g.stroke()});
+  g.fillStyle='#ffc93c';g.beginPath();g.arc(cx,cx,4,0,7);g.fill();
+  g.strokeStyle='#ffc93c';g.lineWidth=2;g.beginPath();trail.concat([y]).forEach((t,i)=>{const [r,a]=craftRA(t),[x,yy]=xy(r,a);i?g.lineTo(x,yy):g.moveTo(x,yy)});g.stroke();
+  ['Earth','Jupiter','Saturn','Uranus'].forEach(n=>{const p=splan[n].p,[x,yy]=xy(p.au,p.a0+360*(y-p.t0)/p.P);g.fillStyle=n==='Uranus'?'#8fe3e8':'#9fb3cc';g.beginPath();g.arc(x,yy,4,0,7);g.fill()});
+  const [r,a]=craftRA(y),[x,yy]=xy(r,a);g.fillStyle=performance.now()%600<300?'#ff5fd2':'#fff';g.beginPath();g.arc(x,yy,5,0,7);g.fill()}
+function drawWarp(dt,sf){const c=$('#warp'),d=devicePixelRatio>1?1.5:1;if(c.width!==Math.round(GW*d)){c.width=Math.round(GW*d);c.height=Math.round(GH*d)}
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,GW,GH);if(reduce||sf<.03)return;
+  const cx=GW/2,cy=GH*.41,M=Math.hypot(GW,GH)*.6;g.strokeStyle=`rgba(200,240,255,${.55*sf})`;g.lineWidth=1.4;g.beginPath();
+  warpP.forEach(p=>{p.d+=dt*p.v*(.15+sf*1.6)*(p.d+.05);if(p.d>1.1){p.d=Math.random()*.2;p.a=Math.random()*Math.PI*2}
+    const r1=p.d*M,r2=r1+M*.12*sf*p.d;g.moveTo(cx+Math.cos(p.a)*r1,cy+Math.sin(p.a)*r1);g.lineTo(cx+Math.cos(p.a)*r2,cy+Math.sin(p.a)*r2)});g.stroke()}
+/* ================= ROOMS (windows) ================= */
+let room=null;
+function openWin(t,html){$('#wt').textContent=t;$('#wb').innerHTML=html;$('#win').hidden=false;$('#scanbar').hidden=true;$('#wx').focus()}
+function closeRoom(){if($('#win').hidden)return;$('#win').hidden=true;room=null;sfx('click');if(sel&&$('#dlg').hidden)$('#scanbar').hidden=false}
+$('#wx').onclick=closeRoom;
+$('#win').onclick=e=>{if(e.target.id==='win')closeRoom()};
+function openRoom(id){room=id;({quests:roomQuests,cards:roomCards,lab:roomLab,nav:roomNav,arch:roomArch,exam:roomExam})[id]()}
+
+function roomQuests(){
+  openWin('Quest log',`<ul class="ql">${QUESTS.map(([id,t,xp])=>{const d=S.done[id],go=TG[id]&&!(TG[id].secret&&!d);
+    return `<li class="${d?'d':''}"><span>${d?'✅':'⬜'}</span><span>${t} <b>+${xp} XP</b></span>${go?`<button data-go="${id}">${d?'Visit':'Go'}</button>`:''}</li>`}).join('')}</ul>`);
+  $('#wb').onclick=e=>{const b=e.target.closest('[data-go]');if(b){closeRoom();select(b.dataset.go)}};
+}
+function roomCards(){
+  const ids=Object.keys(TG);
+  openWin(`Data cards · ${ids.filter(i=>S.done[i]).length} of ${ids.length}`,`<div class="cards">${ids.map(id=>S.done[id]?`<button data-c="${id}"><span class="o" style="font-size:14px">${TG[id].n}</span><span class="note">Tap to read</span></button>`:`<button class="no" disabled><span class="o" style="font-size:20px">?</span><span>Not scanned</span></button>`).join('')}</div>`);
+  $('#wb').onclick=e=>{const b=e.target.closest('[data-c]');if(b){sfx('click');showCard(b.dataset.c)}};
+}
+
+/* --- Orbit Lab --- */
+let curMoon=1,orbitAnim=null,mA=0;
+function roomLab(){
+  openWin('Orbit Lab',`<p>Every orbit has a <b class="peri">periapsis</b>, the closest point (<i>peri</i> means near), and an <b class="apo">apoapsis</b>, the farthest point (<i>apo</i> means away). <b>Lab challenge:</b> find the moon with the most stretched orbit.</p>
+   <div class="tabs" id="mtabs">${MOONS.map((m,i)=>`<button data-i="${i}">${m.n}</button>`).join('')}</div>
+   <div class="two"><div><svg id="orbit" viewBox="0 0 520 340" role="img" aria-label="Orbit diagram"></svg>
+   <label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="stretch"> Stretch the oval so the difference is easier to see</label></div>
+   <div><h3 id="mname" style="font-size:20px;margin-bottom:4px"></h3><div id="mdesc" class="note" style="margin-bottom:8px"></div><dl class="st" id="mstats"></dl><div class="fun" id="mfun"></div></div></div>`);
+  $('#mtabs').onclick=e=>{const b=e.target.closest('button');if(b){sfx('click');curMoon=+b.dataset.i;drawMoon();if(MOONS[curMoon].n==='Sycorax'&&quest('lab',100,'Most stretched orbit found!'))say(['Correct! Sycorax swings between about 6 and 18 million kilometres from Uranus. That is a real stretched oval.'])}};
+  $('#stretch').onchange=drawMoon;drawMoon();
+}
+function compare(km){if(km<100)return `about ${fmt(km)} km, a short car trip`;if(km<1200)return `about ${fmt(km)} km, up to the length of Great Britain`;if(km<6000)return `about ${fmt(km)} km, less than London to New York`;return `about ${(km/1e6).toFixed(1)} million km, more than 30 trips to our Moon`}
+function drawMoon(){
+  const m=MOONS[curMoon],st=$('#stretch').checked;
+  document.querySelectorAll('#mtabs button').forEach((b,i)=>b.classList.toggle('on',i===curMoon));
+  const e=st&&m.e<.3?Math.min(.62,Math.max(m.e*120,.15)):m.e,W=520,H=340,A=200,B=A*Math.sqrt(1-e*e),C=A*e,cx=W/2,cy=H/2+4,fx=cx-C,px=cx-A,ax=cx+A,ur=Math.max(4,Math.min(26,A/(m.a/R_U)));
+  $('#orbit').innerHTML=`<ellipse cx="${cx}" cy="${cy}" rx="${A}" ry="${B}" fill="none" stroke="#3b5f8a" stroke-width="2" stroke-dasharray="6 6"/>
+   <circle cx="${fx}" cy="${cy}" r="${ur}" fill="#8fe3e8"/><text x="${fx}" y="${cy+ur+18}" fill="#9fb3cc" font-size="14" text-anchor="middle" font-family="Nunito">Uranus</text>
+   <line x1="${fx}" y1="${cy}" x2="${px}" y2="${cy}" stroke="#8fe3e8" stroke-width="3"/><line x1="${fx}" y1="${cy}" x2="${ax}" y2="${cy}" stroke="#ffc93c" stroke-width="3" stroke-dasharray="2 5"/>
+   <circle cx="${px}" cy="${cy}" r="8" fill="#8fe3e8"/><circle cx="${ax}" cy="${cy}" r="8" fill="#ffc93c"/>
+   <text x="${px+4}" y="${cy-16}" fill="#8fe3e8" font-size="15" font-weight="800" font-family="Nunito">Closest</text><text x="${ax-4}" y="${cy-16}" fill="#ffc93c" font-size="15" font-weight="800" text-anchor="end" font-family="Nunito">Farthest</text>
+   <circle id="mdot" r="7" fill="${m.c}" stroke="#fff" stroke-width="1.5" cx="${px}" cy="${cy}"/>
+   <text x="${W-12}" y="${H-12}" fill="#9fb3cc" font-size="13" text-anchor="end" font-family="Nunito">${st&&m.e<.3?'Oval stretched so you can see it':'True shape'}</text>`;
+  orbitAnim={A,B,cx,cy,e};
+  $('#mname').textContent=m.n;$('#mdesc').textContent=`${m.kind} · about ${fmt(m.r*2)} km across`;
+  const diff=m.apo-m.peri;$('#mstats').innerHTML=moonStats(m).replace(/^<dt>Size<\/dt><dd>[^<]*<\/dd>/,'')+`<dt>Difference</dt><dd>${fmt(diff)} km</dd>`;
+  $('#mfun').innerHTML=`${m.fun}<br><span class="note">It swings in and out by ${compare(diff)}.${m.e<.01?' Compared with the whole orbit, that is almost a perfect circle.':' That is a truly stretched orbit!'}</span>`;
+}
+function moonTick(){const d=document.getElementById('mdot');if(d&&orbitAnim){mA+=reduce?0:.008;const {A,B,cx,cy,e}=orbitAnim;let E=mA;for(let k=0;k<6;k++)E-=(E-e*Math.sin(E)-mA)/(1-e*Math.cos(E));d.setAttribute('cx',cx-A*Math.cos(E));d.setAttribute('cy',cy-B*Math.sin(E))}requestAnimationFrame(moonTick)}
+
+/* --- Navigation --- */
+const PL=[{n:'Earth',au:1,P:1,t0:1977.63,a0:327,c:'#5aa9ff',s:5},{n:'Jupiter',au:5.2,P:11.86,t0:1979.52,a0:130,c:'#e0b27a',s:9},{n:'Saturn',au:9.54,P:29.46,t0:1981.65,a0:190,c:'#e8d49a',s:8},{n:'Uranus',au:19.19,P:84.01,t0:1986.07,a0:258,c:'#8fe3e8',s:8}];
+const VW=[[1977.63,1,327],[1979.52,5.2,490],[1981.65,9.54,550],[1986.07,19.19,618]],HT=.5*((1+19.19)/2)**1.5;
+let jm='v',jt=0,jplay=false,jRO=null;const jDone={};
+const jRange=()=>jm==='v'?[1977.63,1986.07]:[0,HT];
+const plAngle=(p,t)=>jm==='h'?({Earth:0,Jupiter:40,Saturn:200,Uranus:180-360*HT/84.01}[p.n])+360*t/p.P:p.a0+360*(t-p.t0)/p.P;
+function craft(t){if(jm==='h'){const a=(1+19.19)/2,e=(19.19-1)/(19.19+1),M=Math.PI*t/HT;let E=M;for(let k=0;k<12;k++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));return [a*(1-e*Math.cos(E)),2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2),Math.sqrt(1-e)*Math.cos(E/2))*180/Math.PI]}
+  for(let i=0;i<3;i++){const [t1,r1,a1]=VW[i],[t2,r2,a2]=VW[i+1];if(t<=t2){const k=Math.max(0,(t-t1)/(t2-t1)),s=k*k*(3-2*k)*.35+k*.65;return [r1+(r2-r1)*k,a1+(a2-a1)*s]}}return [19.19,618]}
+const xy=(r,ang,cx,cy,k)=>{const rr=k*Math.sqrt(r),a=ang*Math.PI/180;return [cx+rr*Math.cos(a),cy-rr*Math.sin(a)]};
+function roomNav(){
+  const HL=[['Sunlight',2.67,'2 h 40 min'],['Voyager 2',8.42*8766,'8½ years'],['Direct route',HT*8766,'16 years'],['Car at 70 mph',2.9e9/112.7,'about 2,900 years'],['Walking',2.9e9/5,'about 66,000 years']],mx=Math.log10(HL[4][1]*1.3);
+  openWin('Navigation computer',`<div class="two"><div><canvas id="sys" aria-label="Map of the Sun, Earth, Jupiter, Saturn and Uranus with a spacecraft path"></canvas><p class="note" style="margin-top:6px">Seen from above. Distances squashed to fit, path simplified.</p></div>
+   <div><p>Spacecraft can't fly straight. They curve around the Sun, and can swing past planets to steal speed like a slingshot. <b>Quest:</b> fly both routes.</p>
+   <div class="tabs" id="jmodes"><button data-m="v">Voyager 2's real trip</button><button data-m="h">Slow direct route</button></div>
+   <div class="yr" id="jyear"></div><p id="jmsg" style="min-height:3em;font-weight:600"></p>
+   <button id="jplay" class="main">▶ Launch</button><input type="range" id="jscrub" min="0" max="1000" value="0" aria-label="Drag through time">
+   <h3 style="font-size:16px;margin:10px 0 4px">How long to Uranus?</h3>${HL.map(([n,h,l])=>`<div class="row"><span>${n}</span><div><span class="b" style="min-width:4.5em;width:${Math.max(18,Math.log10(h+1)/mx*100)}%">${l}</span></div></div>`).join('')}
+   <p class="note">Each bar step is 10 times longer than the one before. Times are from the Sun.</p></div></div>`);
+  const setMode=m=>{jm=m;jt=0;jplay=false;$('#jplay').textContent='▶ Launch';document.querySelectorAll('#jmodes button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));drawSys()};
+  $('#jmodes').onclick=e=>{const b=e.target.closest('button');if(b){sfx('click');setMode(b.dataset.m)}};
+  $('#jplay').onclick=()=>{jplay=!jplay;if(jplay){if(jt>=1)jt=0;sfx('whoosh')}$('#jplay').textContent=jplay?'❚❚ Pause':'▶ Launch'};
+  $('#jscrub').oninput=e=>{jt=e.target.value/1000;jplay=false;$('#jplay').textContent='▶ Launch';drawSys()};
+  if(jRO)jRO.disconnect();jRO=new ResizeObserver(drawSys);jRO.observe($('#sys'));setMode(jm);
+}
+function drawSys(){
+  const sys=document.getElementById('sys');if(!sys)return;const w=sys.clientWidth,h=sys.clientHeight,d=devicePixelRatio||1;if(!w)return;sys.width=w*d;sys.height=h*d;const sx=sys.getContext('2d');sx.setTransform(d,0,0,d,0,0);
+  const cx=w/2,cy=h/2,k=(Math.min(w,h)/2-30)/Math.sqrt(19.19),[t0,t1]=jRange(),t=t0+(t1-t0)*jt;
+  PL.forEach(p=>{sx.beginPath();sx.arc(cx,cy,k*Math.sqrt(p.au),0,7);sx.strokeStyle='#22305a';sx.lineWidth=1.5;sx.stroke()});
+  const g=sx.createRadialGradient(cx,cy,0,cx,cy,16);g.addColorStop(0,'#fff3c0');g.addColorStop(.5,'#ffc93c');g.addColorStop(1,'rgba(255,201,60,0)');sx.fillStyle=g;sx.beginPath();sx.arc(cx,cy,16,0,7);sx.fill();
+  sx.lineWidth=2;for(const pass of [0,1]){sx.beginPath();const end=pass?jt:1;for(let i=0;i<=200;i++){const [r,a]=craft(t0+(t1-t0)*i/200*end),[x,y]=xy(r,a,cx,cy,k);i?sx.lineTo(x,y):sx.moveTo(x,y)}sx.strokeStyle=pass?'#ffc93c':'rgba(255,201,60,.18)';sx.setLineDash(pass?[]:[4,6]);sx.stroke()}
+  sx.setLineDash([]);sx.font='700 12px Nunito';sx.textAlign='center';
+  PL.forEach(p=>{if(jm==='h'&&(p.n==='Jupiter'||p.n==='Saturn'))sx.globalAlpha=.35;const [x,y]=xy(p.au,plAngle(p,t),cx,cy,k);sx.fillStyle=p.c;sx.beginPath();sx.arc(x,y,p.s,0,7);sx.fill();sx.fillStyle='#eaf6ff';sx.fillText(p.n,x,y-p.s-5);sx.globalAlpha=1});
+  const [r,a]=craft(t),[x,y]=xy(r,a,cx,cy,k);sx.fillStyle='#fff';sx.beginPath();sx.arc(x,y,4.5,0,7);sx.fill();sx.strokeStyle='#ffc93c';sx.lineWidth=2;sx.beginPath();sx.arc(x,y,9,0,7);sx.stroke();
+  $('#jyear').textContent=jm==='v'?Math.floor(t):`Year ${Math.floor(t)}`;
+  $('#jmsg').textContent=jm==='v'?(t<1977.8?'August 1977: Voyager 2 launches from Cape Canaveral, Florida.':t<1979.3?'Cruising out past Mars and through the asteroid belt.':t<1979.8?'July 1979: Jupiter swing-by! Its gravity flings Voyager 2 faster.':t<1981.4?'Heading for Saturn.':t<1981.9?'August 1981: Saturn swing-by! Another speed boost, aimed at Uranus.':t<1985.9?'A long, quiet 4½ years. Radio messages now take hours to reach home.':'24 January 1986: Voyager 2 reaches Uranus after 8 years and 5 months!')
+   :(t<.3?'Launch from Earth with no slingshots, just one big push.':t<HT-.2?'Coasting outwards on a long curve, slowing as the Sun\'s gravity pulls back.':'Arrival after about 16 years, twice as long as Voyager 2!');
+  $('#jscrub').value=Math.round(jt*1000);
+}
+let jl=performance.now();
+function jLoop(n){const dt=Math.min(.05,(n-jl)/1000);jl=n;if(jplay&&document.getElementById('sys')){jt+=dt/(jm==='v'?20:30);if(jt>=1){jt=1;jplay=false;$('#jplay').textContent='↺ Again';jDone[jm]=1;sfx('unlock');
+  if(jDone.v&&jDone.h){if(!quest('nav',200,'Both routes flown!'))toast('Arrived!')}else toast(jm==='v'?'Arrived! Now try the slow direct route.':'Arrived! Now try Voyager 2\'s real trip.')}drawSys()}else if(jplay)jplay=false;requestAnimationFrame(jLoop)}
+
+/* --- Archive --- */
+function roomArch(){openWin('Ship archive: the story of Uranus',`<div class="tl">${EVENTS.map(e=>`<div class="ev${e.big?' big':''}"><b>${e.y}</b><p>${e.t}</p></div>`).join('')}</div><p class="note">Scroll to the end of the archive to earn XP.</p>`);
+  const wb=$('#wb');wb.onscroll=()=>{if(wb.scrollTop+wb.clientHeight>=wb.scrollHeight-20)quest('arch',50,'History read')};setTimeout(wb.onscroll,1500)}
+
+/* --- Final exam --- */
+function roomExam(){
+  let sc=0,an=0;
+  openWin('Final Exam',`<p>Six questions from Mission Control. Each right answer is worth 50 XP the first time. Get all six for the Final Exam quest.</p>
+   ${QUIZ.map((q,i)=>`<div class="q" data-i="${i}"><b>${i+1}. ${q.q}</b><div class="opts">${q.o.map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div><p class="why" hidden></p></div>`).join('')}
+   <div class="ctrl" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="score" class="o" style="color:var(--sun)"></span><button id="retry">Try again</button></div>`);
+  $('#wb').onclick=e=>{if(e.target.id==='retry'){sfx('click');roomExam();return}const b=e.target.closest('.q button');if(!b)return;const box=b.closest('.q');if(box.dataset.done)return;
+    const qi=+box.dataset.i,q=QUIZ[qi],j=+b.dataset.j;box.dataset.done=1;an++;
+    box.querySelectorAll('button').forEach((x,k)=>{if(k===q.a)x.classList.add('right');else if(x===b)x.classList.add('wrong')});
+    const w=box.querySelector('.why');w.hidden=false;w.textContent=(j===q.a?'Yes! ':'Not quite. ')+q.w;
+    if(j===q.a){sc++;if(!S.quiz[qi]){S.quiz[qi]=1;gain(50,'Correct answer')}else sfx('reward')}else sfx('wrong');
+    if(an===QUIZ.length){$('#score').textContent=`Score: ${sc} / ${QUIZ.length}`;if(sc===QUIZ.length&&quest('exam',200,'Perfect exam!'))setTimeout(()=>{closeRoom();say([`A perfect score, Commander ${S.name}! Mission Control is very impressed.`])},1800)}};
+}
+
+
+/* ================= END GAME: promotion + certificate ================= */
+function canFS(){const d=document.documentElement;return !!(d.requestFullscreen||d.webkitRequestFullscreen)&&!/iPhone|iPod/.test(navigator.userAgent)}
+function goFS(){const d=document.documentElement;try{(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}catch(e){}}
+function endGame(){
+  endPending=false;if(S.done.end)return;S.done.end=1;save();
+  closeRoom();if(sel)deselect(true);flyTo(new THREE.Vector3(-30,14,40));
+  sfx('level');setTimeout(()=>sfx('level'),900);confetti(7);toast('MISSION COMPLETE!');
+  say([`Commander ${S.name}… every quest is complete! You scanned every object, flew Voyager 2's route and aced the Final Exam.`,
+       'Mission Control has promoted you to the highest rank of all: Ice Giant Expert! You now know more about Uranus than most grown-ups.',
+       'Here is your official certificate. Thank you for flying with me, Commander. ORBI out!'],()=>{confetti(4);showCert()});
+}
+let fxP=[],fxEnd=0;
+function confetti(sec){if(reduce)return;fxEnd=performance.now()+sec*1000;const cols=['#ffc93c','#8fe3e8','#ff5fd2','#3ddc97','#ffffff'];
+  for(let i=0;i<160;i++)fxP.push({x:Math.random()*GW,y:-20-Math.random()*GH*.5,vx:(Math.random()-.5)*60,vy:60+Math.random()*120,r:Math.random()*6,s:3+Math.random()*5,c:cols[i%5],w:Math.random()*6});
+  if(fxP.length<=160)requestAnimationFrame(fxLoop)}
+let fxLast=0;
+function fxLoop(n){const c=$('#fx'),d=Math.min(devicePixelRatio,2);if(c.width!==Math.round(GW*d)){c.width=Math.round(GW*d);c.height=Math.round(GH*d)}
+  const g=c.getContext('2d'),dt=Math.min(.05,(n-(fxLast||n))/1000);fxLast=n;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,GW,GH);
+  if(n<fxEnd&&fxP.length<400&&Math.random()<.5)fxP.push({x:Math.random()*GW,y:-10,vx:(Math.random()-.5)*60,vy:80+Math.random()*100,r:0,s:3+Math.random()*5,c:['#ffc93c','#8fe3e8','#ff5fd2','#3ddc97'][Math.random()*4|0],w:Math.random()*6});
+  fxP=fxP.filter(p=>p.y<GH+20);fxP.forEach(p=>{p.x+=p.vx*dt+Math.sin(n/300+p.w)*.6;p.y+=p.vy*dt;p.r+=dt*4;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()});
+  if(fxP.length)requestAnimationFrame(fxLoop);else{fxLast=0;g.clearRect(0,0,GW,GH)}}
+async function drawCert(){
+  try{await Promise.all(['800 80px Orbitron','600 30px Nunito','800 30px Nunito'].map(f=>document.fonts.load(f)))}catch(e){}
+  const W=1600,H=1130,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const bg=g.createRadialGradient(W*.5,H*.4,50,W*.5,H*.5,W*.75);bg.addColorStop(0,'#13204f');bg.addColorStop(1,'#050816');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  for(let i=0;i<260;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.7})`;g.fillRect(Math.random()*W,Math.random()*H,1.6,1.6)}
+  g.strokeStyle='#ffc93c';g.lineWidth=10;g.strokeRect(34,34,W-68,H-68);g.strokeStyle='#8fe3e8';g.lineWidth=3;g.strokeRect(58,58,W-116,H-116);
+  const planet=(x,y,r)=>{const gr=g.createLinearGradient(x,y-r,x,y+r);gr.addColorStop(0,'#dcfcfc');gr.addColorStop(1,'#6fc2cc');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+    g.strokeStyle='rgba(200,230,240,.8)';g.lineWidth=r*.08;g.beginPath();g.ellipse(x,y,r*.35,r*1.7,0,0,7);g.stroke()};
+  planet(150,150,44);planet(W-150,150,44);
+  const T=(t,y,font,col,max)=>{g.font=font;g.fillStyle=col;g.textAlign='center';let f=font;while(max&&g.measureText(t).width>max){f=f.replace(/(\d+)px/,(m,n)=>(n-2)+'px');g.font=f}g.fillText(t,W/2,y)};
+  T('MISSION: URANUS',150,'800 40px Orbitron, sans-serif','#8fe3e8');
+  T('Certificate of Achievement',250,'800 76px Orbitron, sans-serif','#ffc93c',1020);
+  T('This is to certify that',345,'600 34px Nunito, sans-serif','#eaf6ff');
+  T('Commander '+S.name,460,'800 92px Orbitron, sans-serif','#ffffff',1300);
+  T('completed every quest of Mission: Uranus and earned the rank of',545,'600 34px Nunito, sans-serif','#eaf6ff',1300);
+  T('Ice Giant Expert',650,'800 70px Orbitron, sans-serif','#8fe3e8',1200);
+  const cards=Object.keys(TG).filter(k=>S.done[k]).length;
+  T(`${cards} objects scanned  ·  ${fmt(S.xp)} XP  ·  Final Exam: perfect score  ·  Flew Voyager 2's route`,735,'800 30px Nunito, sans-serif','#ffc93c',1350);
+  // medal
+  const mx=W/2,my=900;g.fillStyle='#ff5fd2';g.beginPath();g.moveTo(mx-55,my-150);g.lineTo(mx-15,my-60);g.lineTo(mx+15,my-60);g.lineTo(mx+55,my-150);g.closePath();g.fill();
+  g.fillStyle='#ffc93c';g.beginPath();g.arc(mx,my,78,0,7);g.fill();g.fillStyle='#b8860b';g.beginPath();g.arc(mx,my,64,0,7);g.fill();planet(mx,my,40);
+  const today=new Date(),ds=`${today.getDate()} ${['January','February','March','April','May','June','July','August','September','October','November','December'][today.getMonth()]} ${today.getFullYear()}`;
+  g.textAlign='left';g.font='600 30px Nunito, sans-serif';g.fillStyle='#eaf6ff';g.fillText(ds,170,945);g.fillStyle='#9fb3cc';g.font='600 22px Nunito, sans-serif';g.fillText('Date',170,985);
+  g.strokeStyle='#9fb3cc';g.lineWidth=2;g.beginPath();g.moveTo(170,957);g.lineTo(520,957);g.moveTo(W-520,957);g.lineTo(W-170,957);g.stroke();
+  g.textAlign='right';g.font='800 34px Orbitron, sans-serif';g.fillStyle='#8fe3e8';g.fillText('ORBI',W-170,945);g.fillStyle='#9fb3cc';g.font='600 22px Nunito, sans-serif';g.fillText('Ship computer, Mission Control',W-170,985);
+  return c;
+}
+async function showCert(){
+  const c=await drawCert(),url=c.toDataURL('image/png');
+  openWin('🏅 Mission complete!',`<img id="certImg" src="${url}" alt="Certificate of Achievement for Commander ${S.name.replace(/[<>&"]/g,'')}, Ice Giant Expert" style="width:100%;height:auto;border-radius:10px;display:block">
+   <p class="note" style="margin:8px 0">On a phone or tablet, press and hold the certificate to save it to your photos.</p>
+   <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="main" id="cSave">⬇ Save picture</button><button id="cPrint">🖨 Print</button><button id="cKeep">Keep exploring</button><button id="cNew">New commander</button></div>`);
+  $('#cSave').onclick=()=>{sfx('click');c.toBlob(b=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`Mission Uranus certificate - ${S.name}.png`;document.body.appendChild(a);a.click();a.remove()}catch(e){toast('Press and hold the picture to save it')}})};
+  $('#cPrint').onclick=()=>{try{window.print()}catch(e){toast('Printing is not available here')}};
+  $('#cKeep').onclick=closeRoom;
+  $('#cNew').onclick=()=>{closeRoom();openMenu()};
+}
+/* ================= START ================= */
+if(S.started){$('#cont').hidden=false;$('#nameIn').value=S.name}
+function begin(fresh){
+  audio();if(AC&&AC.state==='suspended')AC.resume();
+  if(fresh){const nm=($('#nameIn').value.trim()||'Esmé').slice(0,20);S={name:nm,done:{},xp:0,quiz:{},mute:S.mute,started:true};save()}
+  $('#start').hidden=true;['#plate','#tr','#bar'].forEach(s=>$(s).hidden=false);renderHud();sfx('unlock');
+  if(fresh&&camera)startIntro();else if(fresh||!S.done.brief)startBrief();else{showAll=true;say([`Welcome back, Commander ${S.name}! Your quest log is in the toolbar.`])}
+}
+$('#go').onclick=()=>begin(true);
+$('#cont').onclick=()=>begin(false);
+$('#nameIn').onkeydown=e=>{if(e.key==='Enter')begin(true)};
+moonTick();requestAnimationFrame(jLoop);
+if(init3d())requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
